@@ -92,3 +92,20 @@ To verify database seeding and user profiles:
 - **Superuser**: `superuser` / `SuperUserPass123!`
 - **Electronics Staff**: `electronics_staff` / `ElecStaffPass123!`
 - **Books Staff**: `books_staff` / `BooksStaffPass123!`
+
+---
+
+## Premium Features & Enhancements
+
+1. **Modern Glassmorphic Dashboard Design**:
+   - Redesigned with premium CSS variables, HSL color palettes, Outfit typography, and rounded cards.
+   - Incorporated visual stats for **Active Products**, **Total Stock Units**, and **Low Stock Alerts** in addition to overall evaluation.
+2. **Dynamic Category Valuation Chart**:
+   - Renders a lightweight, responsive CSS gradient-driven bar chart showing valuation breakdown between categories without external JS dependencies.
+3. **Automated Inline Audit Logging**:
+   - Overrode `save_model` to intercept inline list view stock updates and log precise deltas, log reasons, and performed-by user info directly into `StockAudit` history records.
+4. **Strict SKU Regex Validation**:
+   - Added regex rules to the `Product` model (`^[A-Z]{3,10}\d{4,6}$`) to validate SKUs upon creation/updating.
+5. **Expanded Verification Suites**:
+   - Created test cases in `inventory/tests/test_admin_permissions.py` covering category-filtered dashboard analytics, low-stock metrics, and auto-generated stock audit records.
+
