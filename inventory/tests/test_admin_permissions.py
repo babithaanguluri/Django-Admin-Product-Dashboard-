@@ -70,3 +70,33 @@ class ProductAdminPermissionTest(TestCase):
         self.assertIn("10", content)
         # Books Product should not appear in the response content
         self.assertNotIn("Django Book", content)
+
+    def test_stock_audit_created_on_save_model(self):
+        # Get count before update
+        initial_audit_count = self.product_electronics.audit_logs.count()
+        
+        # Change stock to 15 (initial was 10)
+        self.product_electronics.stock = 15
+        
+        from django.forms import ModelForm
+        class ProductForm(ModelForm):
+            class Meta:
+                model = Product
+                fields = ['stock']
+                
+        form = ProductForm(instance=self.product_electronics, data={'stock': 15})
+        self.assertTrue(form.is_valid())
+        
+        request = self.factory.post('/')
+        request.user = self.superuser
+        
+        # Save model through ProductAdmin
+        self.product_admin.save_model(request, self.product_electronics, form, change=True)
+        
+        # Verify that stock was saved and a StockAudit record was created
+        audits = self.product_electronics.audit_logs.all()
+        self.assertEqual(audits.count(), initial_audit_count + 1)
+        latest_audit = audits.order_by('-created_at').first()
+        self.assertEqual(latest_audit.delta, 5)
+        self.assertEqual(latest_audit.performed_by, self.superuser)
+        self.assertIn("Stock level adjusted from 10 to 15.", latest_audit.reason)
