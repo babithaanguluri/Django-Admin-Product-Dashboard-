@@ -1,0 +1,65 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .dashboard-container {
+        font-family: "Roboto", "Lucida Grande", "DejaVu Sans", "Bitstream Vera Sans", Verdana, Arial, sans-serif;
+        color: #333;
+        margin: 20px 0;
+        max-width: 800px;
+    }
+    .metric-card {
+        background: #fff;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .metric-card h3 {
+        margin: 0;
+        font-size: 24px;
+        color: #111;
+    }
+    .low-stock-list {
+        background: #fff;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .low-stock-list h2 {
+        margin-top: 0;
+        font-size: 20px;
+        color: #d9534f;
+    }
+    .low-stock-list ul {
+        list-style: disc;
+        padding-left: 20px;
+        margin: 10px 0;
+    }
+    .low-stock-list li {
+        padding: 5px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="metric-card">
+        <h3>Total Inventory Value: ${{ total_value|floatformat:2 }}</h3>
+    </div>
+
+    <div class="low-stock-list">
+        <h2>Low Stock Products</h2>
+        <ul>
+            {% for product in low_stock_products %}
+                <li>{{ product.name }} (Stock: {{ product.stock }})</li>
+            {% empty %}
+                <li>No low stock products.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
