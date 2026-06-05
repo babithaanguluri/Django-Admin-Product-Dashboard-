@@ -87,18 +87,28 @@ class ProductAdmin(admin.ModelAdmin):
         return custom_urls + urls
 
     def dashboard_view(self, request):
-        # Aggregate total inventory value
-        total_value_agg = Product.objects.aggregate(
-            total_value=Sum(F('price') * F('stock'))
-        )
-        total_value = total_value_agg.get('total_value', 0) or Decimal('0.00')
+        queryset = self.get_queryset(request)
 
-        # Get top 5 low-stock products
-        low_stock_products = Product.objects.filter(stock__lt=10).order_by('stock')[:5]
+        # Aggregate metrics on the filtered queryset
+        aggregates = queryset.aggregate(
+            total_value=Sum(F('price') * F('stock')),
+            total_stock=Sum('stock')
+        )
+        total_value = aggregates.get('total_value', 0) or Decimal('0.00')
+        total_stock = aggregates.get('total_stock', 0) or 0
+
+        total_products = queryset.count()
+        low_stock_count = queryset.filter(stock__lt=10).count()
+
+        # Get top 5 low-stock products from the permitted queryset
+        low_stock_products = queryset.filter(stock__lt=10).order_by('stock')[:5]
 
         context = dict(
            self.admin_site.each_context(request),
            total_value=total_value,
+           total_stock=total_stock,
+           total_products=total_products,
+           low_stock_count=low_stock_count,
            low_stock_products=low_stock_products,
         )
         return render(request, "admin/inventory/dashboard.html", context)
