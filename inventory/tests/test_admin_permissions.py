@@ -33,3 +33,40 @@ class ProductAdminPermissionTest(TestCase):
         
         has_perm = self.product_admin.has_change_permission(request, self.product_books)
         self.assertFalse(has_perm)
+
+    def test_superuser_dashboard_view_aggregations(self):
+        request = self.factory.get('/')
+        request.user = self.superuser
+        
+        response = self.product_admin.dashboard_view(request)
+        self.assertEqual(response.status_code, 200)
+        
+        content = response.content.decode()
+        # Superuser should see total aggregation of both categories:
+        # Electronics: Laptop (1200 * 10 = 12000.00)
+        # Books: Django Book (50 * 5 = 250.00)
+        # Total value: 12250.00
+        self.assertIn("12,250.00", content)
+        # Active Products count
+        self.assertIn("2", content)
+        # Total Stock units (10 + 5 = 15)
+        self.assertIn("15", content)
+
+    def test_staff_user_dashboard_view_aggregations(self):
+        request = self.factory.get('/')
+        request.user = self.staff_user
+        
+        response = self.product_admin.dashboard_view(request)
+        self.assertEqual(response.status_code, 200)
+        
+        content = response.content.decode()
+        # Electronics staff should only see Electronics category:
+        # Electronics: Laptop (1200 * 10 = 12000.00)
+        # Total value: 12000.00 (Books are excluded)
+        self.assertIn("12,000.00", content)
+        # Active Products count for Electronics is 1
+        self.assertIn("1", content)
+        # Total Stock units for Electronics is 10
+        self.assertIn("10", content)
+        # Books Product should not appear in the response content
+        self.assertNotIn("Django Book", content)
