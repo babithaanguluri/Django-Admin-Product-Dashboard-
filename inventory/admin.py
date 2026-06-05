@@ -40,15 +40,24 @@ class ProductAdmin(admin.ModelAdmin):
 
     def low_stock_warning(self, obj):
         if obj.stock < 10:
-            color = 'red'
+            bg = 'hsl(0, 100%, 96%)'
+            color = 'hsl(0, 75%, 45%)'
+            border = 'hsl(0, 100%, 90%)'
             text = 'Low Stock'
         elif 10 <= obj.stock <= 50:
-            color = 'orange'
+            bg = 'hsl(35, 100%, 95%)'
+            color = 'hsl(35, 80%, 38%)'
+            border = 'hsl(35, 100%, 88%)'
             text = 'Acceptable'
         else:
-            color = 'green'
+            bg = 'hsl(142, 70%, 95%)'
+            color = 'hsl(142, 76%, 25%)'
+            border = 'hsl(142, 70%, 88%)'
             text = 'Good'
-        return format_html('<span style="color: {};">{}</span>', color, text)
+        return format_html(
+            '<span style="background: {}; color: {}; border: 1px solid {}; display: inline-block; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">{}</span>',
+            bg, color, border, text
+        )
     low_stock_warning.short_description = 'Stock Status'
 
     @admin.action(description='Mark selected products for clearance (50%% off)')
