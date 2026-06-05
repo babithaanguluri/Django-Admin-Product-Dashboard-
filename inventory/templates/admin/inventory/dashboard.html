@@ -4,14 +4,24 @@
 {{ block.super }}
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-    /* Premium Design System Override */
+    /* Modern Glassmorphic Dashboard Design */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        --glass-bg: rgba(255, 255, 255, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.5);
+        --text-primary: hsl(215, 28%, 17%);
+        --text-secondary: hsl(215, 16%, 47%);
+        --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        --radius: 16px;
+    }
+    
     #content-main {
         font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    
+
     .dashboard-hero {
-        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-        border-radius: 16px;
+        background: var(--primary-gradient);
+        border-radius: var(--radius);
         padding: 40px;
         color: #ffffff;
         margin-bottom: 30px;
@@ -25,11 +35,10 @@
         position: absolute;
         top: -50%;
         right: -20%;
-        width: 300px;
-        height: 300px;
-        background: rgba(255, 255, 255, 0.05);
+        width: 350px;
+        height: 350px;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
         border-radius: 50%;
-        transform: rotate(-45deg);
         pointer-events: none;
     }
 
@@ -50,111 +59,129 @@
 
     .dashboard-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 24px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.08);
+    }
+
+    .stat-card h3 {
+        margin: 0 0 15px 0;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+    }
+
+    .stat-value {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+        letter-spacing: -0.5px;
+    }
+
+    .stat-desc {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+
+    /* Card Specific Colors */
+    .card-value .stat-icon { background: hsl(220, 100%, 95%); color: hsl(220, 85%, 45%); }
+    .card-products .stat-icon { background: hsl(142, 70%, 94%); color: hsl(142, 70%, 25%); }
+    .card-stock .stat-icon { background: hsl(262, 80%, 95%); color: hsl(262, 80%, 40%); }
+    .card-low .stat-icon { background: hsl(0, 100%, 95%); color: hsl(0, 75%, 45%); }
+    .card-low-active { border-color: hsl(0, 70%, 85%); }
+
+    /* Layout Sections */
+    .dashboard-details {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
         gap: 30px;
         margin-bottom: 30px;
     }
 
-    .metric-card {
+    @media (max-width: 900px) {
+        .dashboard-details {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .detail-card {
         background: #ffffff;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        border-radius: 16px;
+        border-radius: var(--radius);
         padding: 30px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: var(--shadow);
+        border: 1px solid rgba(0, 0, 0, 0.03);
     }
 
-    .metric-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-    }
-
-    .metric-card h3 {
-        margin: 0;
-        font-size: 1.25rem;
+    .detail-card h2 {
+        margin: 0 0 20px 0;
+        font-size: 1.35rem;
         font-weight: 600;
-        color: #555555;
-        border-bottom: 2px solid #f0f3f8;
-        padding-bottom: 15px;
-        margin-bottom: 20px;
+        color: var(--text-primary);
+        border-bottom: 2px solid hsl(210, 20%, 97%);
+        padding-bottom: 12px;
     }
 
-    .metric-value-container {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-    }
-
-    .metric-icon-val {
-        background: #eef2ff;
-        color: #4f46e5;
-        width: 56px;
-        height: 56px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
-        font-weight: bold;
-    }
-
-    .metric-value-text {
-        font-size: 2.2rem;
-        font-weight: 700;
-        color: #1e293b;
-        letter-spacing: -1px;
-    }
-
-    .low-stock-card {
-        background: #ffffff;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        border-radius: 16px;
-        padding: 30px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .low-stock-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-    }
-
-    .low-stock-card h3 {
-        margin: 0;
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: #ef4444;
-        border-bottom: 2px solid #fee2e2;
-        padding-bottom: 15px;
-        margin-bottom: 20px;
-    }
-
+    /* Low Stock Item Custom List */
     .low-stock-list {
-        list-style: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
+        list-style: none;
+        padding: 0;
+        margin: 0;
     }
 
     .low-stock-item {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 12px 16px;
-        background: #fdf2f2;
-        border-left: 4px solid #ef4444;
+        padding: 12px 18px;
+        background: hsl(0, 100%, 98%);
+        border-left: 4px solid hsl(0, 75%, 45%);
         border-radius: 8px;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
         transition: background-color 0.2s ease, transform 0.2s ease;
     }
 
     .low-stock-item:hover {
-        background: #fde8e8;
-        transform: scale(1.02);
+        background: hsl(0, 100%, 96%);
+        transform: scale(1.01);
     }
 
     .low-stock-item a {
-        font-weight: 500;
-        color: #991b1b !important;
+        font-weight: 600;
+        color: hsl(0, 75%, 35%) !important;
         text-decoration: none;
     }
 
@@ -163,18 +190,18 @@
     }
 
     .stock-badge {
-        background: #ef4444;
+        background: hsl(0, 75%, 45%);
         color: #ffffff;
-        padding: 4px 10px;
+        padding: 5px 12px;
         border-radius: 20px;
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         font-weight: 600;
     }
 
     .empty-state {
-        color: #64748b;
+        color: var(--text-secondary);
         font-style: italic;
-        padding: 15px 0;
+        padding: 20px 0;
         text-align: center;
     }
 </style>
@@ -182,31 +209,82 @@
 
 {% block content %}
 <div class="dashboard-hero">
-    <h1>Inventory Dashboard</h1>
-    <p>Real-time analytics and stock status summary.</p>
+    <h1>Inventory Command Center</h1>
+    <p>Real-time analytics, category boundaries, and stock status summary.</p>
 </div>
 
 <div class="dashboard-grid">
     <!-- Total Inventory Value Card -->
-    <div class="metric-card">
-        <h3>Total Inventory Value: ${{ total_value|floatformat:2 }}</h3>
-        <div class="metric-value-container">
-            <div class="metric-icon-val">$</div>
-            <div class="metric-value-text">{{ total_value|floatformat:2 }}</div>
+    <div class="stat-card card-value">
+        <div>
+            <div class="stat-icon">$</div>
+            <h3>Total Inventory Value</h3>
+        </div>
+        <div>
+            <div class="stat-value">${{ total_value|floatformat:2 }}</div>
+            <div class="stat-desc">Calculated price * stock units</div>
         </div>
     </div>
 
-    <!-- Low Stock Products Card -->
-    <div class="low-stock-card">
-        <h3>Top 5 Low-Stock Products:</h3>
+    <!-- Total Products Card -->
+    <div class="stat-card card-products">
+        <div>
+            <div class="stat-icon">📦</div>
+            <h3>Active Products</h3>
+        </div>
+        <div>
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-desc">Distinct catalog items</div>
+        </div>
+    </div>
+
+    <!-- Total Stock Units Card -->
+    <div class="stat-card card-stock">
+        <div>
+            <div class="stat-icon">📈</div>
+            <h3>Total Stock Units</h3>
+        </div>
+        <div>
+            <div class="stat-value">{{ total_stock }}</div>
+            <div class="stat-desc">Aggregate items in warehouse</div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert Card -->
+    <div class="stat-card card-low {% if low_stock_count > 0 %}card-low-active{% endif %}">
+        <div>
+            <div class="stat-icon">⚠</div>
+            <h3>Low Stock Alerts</h3>
+        </div>
+        <div>
+            <div class="stat-value" {% if low_stock_count > 0 %}style="color: hsl(0, 75%, 45%);"{% endif %}>
+                {{ low_stock_count }}
+            </div>
+            <div class="stat-desc">Items with stock &lt; 10 units</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-details">
+    <!-- Visualization Container -->
+    <div class="detail-card">
+        <h2>Category Valuation Distribution</h2>
+        <div id="chart-container" style="height: 250px; display: flex; align-items: center; justify-content: center; background: hsl(210, 20%, 98%); border-radius: var(--radius); color: var(--text-secondary);">
+            <span>Loading category data...</span>
+        </div>
+    </div>
+
+    <!-- Top 5 Low-Stock Products Card -->
+    <div class="detail-card">
+        <h2>Critical Low-Stock</h2>
         <ul class="low-stock-list">
             {% for product in low_stock_products %}
                 <li class="low-stock-item">
                     <a href="/admin/inventory/product/{{ product.id }}/change/">{{ product.name }}</a>
-                    <span class="stock-badge">{{ product.stock }} units</span>
+                    <span class="stock-badge">{{ product.stock }} left</span>
                 </li>
             {% empty %}
-                <li class="empty-state">No low-stock products found.</li>
+                <li class="empty-state">All items are sufficiently stocked.</li>
             {% endfor %}
         </ul>
     </div>
