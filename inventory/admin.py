@@ -103,6 +103,17 @@ class ProductAdmin(admin.ModelAdmin):
         # Get top 5 low-stock products from the permitted queryset
         low_stock_products = queryset.filter(stock__lt=10).order_by('stock')[:5]
 
+        # Get category breakdown for SVG chart
+        category_breakdown = list(queryset.values('category').annotate(
+            value=Sum(F('price') * F('stock'))
+        ).order_by('-value'))
+
+        total_val_float = float(total_value)
+        for item in category_breakdown:
+            val_float = float(item['value'] or 0)
+            item['value_float'] = val_float
+            item['percentage'] = (val_float / total_val_float * 100) if total_val_float > 0 else 0
+
         context = dict(
            self.admin_site.each_context(request),
            total_value=total_value,
@@ -110,6 +121,7 @@ class ProductAdmin(admin.ModelAdmin):
            total_products=total_products,
            low_stock_count=low_stock_count,
            low_stock_products=low_stock_products,
+           category_breakdown=category_breakdown,
         )
         return render(request, "admin/inventory/dashboard.html", context)
 
@@ -124,6 +136,26 @@ class ProductAdmin(admin.ModelAdmin):
         except Exception:
             pass
         return qs.none()
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            try:
+                original = Product.objects.get(pk=obj.pk)
+                old_stock = original.stock
+                new_stock = obj.stock
+                if old_stock != new_stock:
+                    delta = new_stock - old_stock
+                    super().save_model(request, obj, form, change)
+                    StockAudit.objects.create(
+                        product=obj,
+                        delta=delta,
+                        reason=f"Stock level adjusted from {old_stock} to {new_stock}.",
+                        performed_by=request.user
+                    )
+                    return
+            except Product.DoesNotExist:
+                pass
+        super().save_model(request, obj, form, change)
 
     def get_object(self, request, object_id, from_field=None):
         # Fetch object using unfiltered query to allow returning 403 on change page
