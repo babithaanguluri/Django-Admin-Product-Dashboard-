@@ -1,0 +1,151 @@
+from django.contrib import admin
+from django.utils.html import format_html
+from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.contrib import messages
+from django.urls import path
+from django.shortcuts import render
+from django.db.models import F, Sum
+from decimal import Decimal
+from .models import Product, StockAudit, Profile
+
+
+class StockAuditInline(admin.TabularInline):
+    model = StockAudit
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        # Fallback to make all fields read-only
+        return [f.name for f in self.model._meta.fields]
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('name', 'sku', 'price', 'stock', 'category', 'low_stock_warning')
+    list_editable = ('stock',)
+    list_filter = ('category',)
+    search_fields = ('name', 'sku')
+    inlines = [StockAuditInline]
+    actions = ['mark_clearance']
+
+    def low_stock_warning(self, obj):
+        if obj.stock < 10:
+            color = 'red'
+            text = 'Low Stock'
+        elif 10 <= obj.stock <= 50:
+            color = 'orange'
+            text = 'Acceptable'
+        else:
+            color = 'green'
+            text = 'Good'
+        return format_html('<span style="color: {};">{}</span>', color, text)
+    low_stock_warning.short_description = 'Stock Status'
+
+    @admin.action(description='Mark selected products for clearance (50%% off)')
+    def mark_clearance(self, request, queryset):
+        try:
+            with transaction.atomic():
+                for product in queryset:
+                    original_price = product.price
+                    product.price *= Decimal('0.50')
+                    product.save()
+
+                    StockAudit.objects.create(
+                        product=product,
+                        delta=0,
+                        reason=f'Price marked for clearance from {original_price}.',
+                        performed_by=request.user
+                    )
+            self.message_user(request, f'{queryset.count()} products were successfully marked for clearance.', messages.SUCCESS)
+        except Exception as e:
+            self.message_user(request, f'An error occurred: {e}', messages.ERROR)
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path('dashboard/', self.admin_site.admin_view(self.dashboard_view), name='inventory-dashboard'),
+        ]
+        return custom_urls + urls
+
+    def dashboard_view(self, request):
+        # Aggregate total inventory value
+        total_value_agg = Product.objects.aggregate(
+            total_value=Sum(F('price') * F('stock'))
+        )
+        total_value = total_value_agg.get('total_value', 0) or Decimal('0.00')
+
+        # Get top 5 low-stock products
+        low_stock_products = Product.objects.filter(stock__lt=10).order_by('stock')[:5]
+
+        context = dict(
+           self.admin_site.each_context(request),
+           total_value=total_value,
+           low_stock_products=low_stock_products,
+        )
+        return render(request, "admin/inventory/dashboard.html", context)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        try:
+            profile = request.user.profile
+            if profile.managed_category:
+                return qs.filter(category=profile.managed_category)
+        except Exception:
+            pass
+        return qs.none()
+
+    def get_object(self, request, object_id, from_field=None):
+        # Fetch object using unfiltered query to allow returning 403 on change page
+        queryset = self.model.objects.all()
+        model = queryset.model
+        field = model._meta.pk if from_field is None else model._meta.get_field(from_field)
+        try:
+            object_id = field.to_python(object_id)
+            return queryset.get(**{field.name: object_id})
+        except (model.DoesNotExist, ValueError, TypeError):
+            return None
+
+    def has_change_permission(self, request, obj=None):
+        # If obj is None, we are on the list view. Let all staff see the list.
+        if obj is None:
+            return True
+
+        # Superusers can edit anything.
+        if request.user.is_superuser:
+            return True
+        
+        # Staff users can only edit products in their assigned category.
+        # Assumes a related 'profile' model on the user.
+        if hasattr(request.user, 'profile'):
+            return obj.category == request.user.profile.managed_category
+        
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        if obj is None:
+            return True
+        if request.user.is_superuser:
+            return True
+        if hasattr(request.user, 'profile'):
+            return obj.category == request.user.profile.managed_category
+        return False
+
+    def has_module_permission(self, request):
+        return request.user.is_staff or request.user.is_superuser
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'managed_category')
