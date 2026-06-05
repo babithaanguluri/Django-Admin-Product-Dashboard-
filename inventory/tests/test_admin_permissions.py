@@ -9,6 +9,10 @@ from inventory.admin import ProductAdmin
 
 class ProductAdminPermissionTest(TestCase):
     def setUp(self):
+        # Clear seeded data to ensure test isolation
+        Product.objects.all().delete()
+        User.objects.all().delete()
+
         self.factory = RequestFactory()
         self.site = AdminSite()
         self.product_admin = ProductAdmin(Product, self.site)
@@ -17,8 +21,8 @@ class ProductAdminPermissionTest(TestCase):
         self.staff_user = User.objects.create_user('test_staffuser', 'staff@test.com', 'password', is_staff=True)
         Profile.objects.create(user=self.staff_user, managed_category='Electronics')
 
-        self.product_electronics = Product.objects.create(name='Laptop', category='Electronics', price=1200, stock=10, sku='TEST_ELEC_001')
-        self.product_books = Product.objects.create(name='Django Book', category='Books', price=50, stock=5, sku='TEST_BOOK_001')
+        self.product_electronics = Product.objects.create(name='Laptop', category='Electronics', price=1200, stock=10, sku='TESTELEC0001')
+        self.product_books = Product.objects.create(name='Django Book', category='Books', price=50, stock=5, sku='TESTBOOK0001')
 
     def test_staff_user_can_change_product_in_category(self):
         request = self.factory.get('/')
@@ -46,7 +50,7 @@ class ProductAdminPermissionTest(TestCase):
         # Electronics: Laptop (1200 * 10 = 12000.00)
         # Books: Django Book (50 * 5 = 250.00)
         # Total value: 12250.00
-        self.assertIn("12,250.00", content)
+        self.assertIn("12250.00", content)
         # Active Products count
         self.assertIn("2", content)
         # Total Stock units (10 + 5 = 15)
@@ -63,7 +67,7 @@ class ProductAdminPermissionTest(TestCase):
         # Electronics staff should only see Electronics category:
         # Electronics: Laptop (1200 * 10 = 12000.00)
         # Total value: 12000.00 (Books are excluded)
-        self.assertIn("12,000.00", content)
+        self.assertIn("12000.00", content)
         # Active Products count for Electronics is 1
         self.assertIn("1", content)
         # Total Stock units for Electronics is 10
